@@ -18,6 +18,12 @@
     "url": "https://github.com/thzero/library_common_service/issues"
   },
   "homepage": "https://github.com/thzero/library_common_service#readme",
+  "files": [
+    "service/",
+    "constants.js",
+    "openSource.js",
+    "SECURITY.md"
+  ],
   "engines": {
     "node": ">=22"
   },
