@@ -2,7 +2,7 @@ import Service from './index.js';
 
 class BaseMonitoringService extends Service {
 	async init(injector) {
-		super.init(injector);
+		await super.init(injector);
 
 		this._initialize();
 	}
@@ -36,40 +36,40 @@ class BaseMonitoringService extends Service {
 
 	_handleCpu(correlationId, process, system) {
 		if (process)
-			this.gauge('cpu.process', process);
+			this.gauge(correlationId, 'cpu.process', process);
 		if (system)
-			this.gauge('cpu.system', system);
+			this.gauge(correlationId, 'cpu.system', system);
 	}
 
 	_handleEventLoop(correlationId, min, max, avg) {
 		if (min)
-			this.gauge('eventloop.latency.min', min);
+			this.gauge(correlationId, 'eventloop.latency.min', min);
 		if (max)
-			this.gauge('eventloop.latency.max', max);
+			this.gauge(correlationId, 'eventloop.latency.max', max);
 		if (avg)
-			this.gauge('eventloop.latency.avg', avg);
+			this.gauge(correlationId, 'eventloop.latency.avg', avg);
 	}
 
 	_handleGC(correlationId, size, used, duration) {
 		if (size)
-			this.gauge('gc.size', size);
+			this.gauge(correlationId, 'gc.size', size);
 		if (used)
-			this.gauge('gc.used', used);
+			this.gauge(correlationId, 'gc.used', used);
 		if (duration)
-			this.gauge('gc.duration', duration);
+			this.gauge(correlationId, 'gc.duration', duration);
 	}
 
 	_handleMemory(correlationId, privateProcess, physical, virtual, physical_used, total) {
 		if (privateProcess)
-			this.gauge('memory.process.private', privateProcess);
+			this.gauge(correlationId, 'memory.process.private', privateProcess);
 		if (physical)
-			this.gauge('memory.process.physical', physical);
+			this.gauge(correlationId, 'memory.process.physical', physical);
 		if (virtual)
-			this.gauge('memory.process.virtual', virtual);
+			this.gauge(correlationId, 'memory.process.virtual', virtual);
 		if (physical_used)
-			this.gauge('memory.system.used', physical_used);
+			this.gauge(correlationId, 'memory.system.used', physical_used);
 		if (total)
-			this.gauge('memory.system.total', total);
+			this.gauge(correlationId, 'memory.system.total', total);
 	}
 
 	_initialize() {

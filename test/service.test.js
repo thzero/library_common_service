@@ -139,9 +139,14 @@ describe('Response helpers', () => {
 });
 
 describe('_checkUpdatedTimestamp', () => {
-	it('succeeds when either side is missing', () => {
-		assert.equal(service._hasSucceeded(service._checkUpdatedTimestamp('cid', null, null, 'thing')), true);
-		assert.equal(service._hasSucceeded(service._checkUpdatedTimestamp('cid', { updatedTimestamp: 1 }, null, 'thing')), true);
+	it('fails when the request is missing', () => {
+		for (const requested of [ null, undefined ]) {
+			assert.equal(service._hasFailed(service._checkUpdatedTimestamp('cid', { updatedTimestamp: 1 }, requested, 'thing')), true);
+			assert.equal(service._hasFailed(service._checkUpdatedTimestamp('cid', null, requested, 'thing')), true);
+		}
+	});
+
+	it('succeeds when there is no stored copy to compare against', () => {
 		assert.equal(service._hasSucceeded(service._checkUpdatedTimestamp('cid', null, { updatedTimestamp: 1 }, 'thing')), true);
 	});
 
