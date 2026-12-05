@@ -75,8 +75,9 @@ class LoggerService extends Service {
 	}
 
 	isLevelEnabled(level) {
-		const value = LoggerService.Levels[level];
-		return value === undefined ? true : value <= this._level;
+		if (!Object.hasOwn(LoggerService.Levels, level))
+			return true;
+		return LoggerService.Levels[level] <= this._level;
 	}
 
 	isTraceEnabled() {
@@ -98,8 +99,8 @@ class LoggerService extends Service {
 		if (String.isNullOrEmpty(logLevel))
 			return Number.MAX_VALUE;
 
-		const value = LoggerService.Levels[String(logLevel).trim().toLowerCase()];
-		return value === undefined ? Number.MAX_VALUE : value;
+		const key = String(logLevel).trim().toLowerCase();
+		return Object.hasOwn(LoggerService.Levels, key) ? LoggerService.Levels[key] : Number.MAX_VALUE;
 	}
 
 	debug(clazz, method, message, data, correlationId, isClient) {

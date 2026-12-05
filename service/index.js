@@ -24,11 +24,9 @@ class Service {
 	}
 
 	_checkUpdatedTimestamp(correlationId, value, requestedValue, objectType) {
-		if (!value && !requestedValue)
-			return this._success(correlationId);
-		if (!value)
-			return this._success(correlationId);
 		if (!requestedValue)
+			return this._error('Service', '_checkUpdatedTimestamp', 'Missing request.', null, null, null, correlationId);
+		if (!value)
 			return this._success(correlationId);
 
 		let valid = value.updatedTimestamp === requestedValue.updatedTimestamp;

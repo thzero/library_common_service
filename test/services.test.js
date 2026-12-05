@@ -7,6 +7,7 @@ import ConfigService from '../service/config.js';
 import LoggerService from '../service/logger.js';
 import BaseValidationService from '../service/validation.js';
 import BaseMonitoringService from '../service/monitoring.js';
+import NotImplementedError from '@thzero/library_common/errors/notImplemented.js';
 
 const inject = (target, name, value) => {
 	Object.defineProperty(target, name, { value, writable: true, configurable: true });
@@ -217,6 +218,14 @@ describe('LoggerService', () => {
 			assert.equal(LoggerService.resolveLevel(null), Number.MAX_VALUE);
 		});
 
+		it('does not treat Object.prototype members as level names', () => {
+			for (const name of [ 'constructor', 'toString', '__proto__', 'hasOwnProperty' ]) {
+				assert.equal(LoggerService.resolveLevel(name), Number.MAX_VALUE, name);
+				service._level = LoggerService.Levels.off;
+				assert.equal(service.isLevelEnabled(name), true, name);
+			}
+		});
+
 		it('off silences every level', () => {
 			service._loggers = [ newLogger('a', calls) ];
 			service._level = LoggerService.Levels.off;
@@ -228,16 +237,10 @@ describe('LoggerService', () => {
 });
 
 describe('BaseValidationService', () => {
-	// Abstract in effect: the base validates nothing and always succeeds, so an
-	// application that forgets to register a real implementation gets silent
-	// acceptance rather than an error. library_server_validation_joi is the one.
-	it('succeeds unconditionally on the base', () => {
+	it('throws NotImplementedError on the base rather than accepting everything', () => {
 		const service = new BaseValidationService();
-		for (const value of [ null, undefined, {}, 'anything' ]) {
-			const response = service.check('cid', null, value);
-			assert.equal(service._hasSucceeded(response), true);
-			assert.equal(response.correlationId, 'cid');
-		}
+		for (const value of [ null, undefined, {}, 'anything' ])
+			assert.throws(() => service.check('cid', null, value), NotImplementedError);
 	});
 });
 
@@ -254,6 +257,40 @@ describe('BaseMonitoringService', () => {
 		inject(service, '_logger', { debug() {}, error() {}, exception() {} });
 		for (const member of [ 'increment', 'decrement', 'gauge', 'histogram', 'distribution', 'set', 'unique' ])
 			assert.doesNotThrow(() => service[member]('cid', 'metric', 1), member);
+	});
+
+	it('passes the correlationId, stat name and value to gauge', () => {
+		const service = new BaseMonitoringService();
+		const calls = [];
+		service.gauge = (...args) => calls.push(args);
+		service._handleCpu('cid', 1, 2);
+		service._handleEventLoop('cid', 3, 4, 5);
+		service._handleGC('cid', 6, 7, 8);
+		service._handleMemory('cid', 9, 10, 11, 12, 13);
+		assert.deepEqual(calls, [
+			[ 'cid', 'cpu.process', 1 ],
+			[ 'cid', 'cpu.system', 2 ],
+			[ 'cid', 'eventloop.latency.min', 3 ],
+			[ 'cid', 'eventloop.latency.max', 4 ],
+			[ 'cid', 'eventloop.latency.avg', 5 ],
+			[ 'cid', 'gc.size', 6 ],
+			[ 'cid', 'gc.used', 7 ],
+			[ 'cid', 'gc.duration', 8 ],
+			[ 'cid', 'memory.process.private', 9 ],
+			[ 'cid', 'memory.process.physical', 10 ],
+			[ 'cid', 'memory.process.virtual', 11 ],
+			[ 'cid', 'memory.system.used', 12 ],
+			[ 'cid', 'memory.system.total', 13 ]
+		]);
+	});
+
+	it('waits for the base init and surfaces its failure', async () => {
+		const service = new BaseMonitoringService();
+		let initialized = false;
+		service._initialize = () => { initialized = true; };
+		const injector = { getService() { throw new Error('injector failed'); } };
+		await assert.rejects(service.init(injector), /injector failed/);
+		assert.equal(initialized, false);
 	});
 });
 
